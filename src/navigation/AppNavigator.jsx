@@ -2,6 +2,7 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Image,
 } from "react-native";
 
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
@@ -70,37 +71,32 @@ export default function AppNavigator() {
             }}
           >
             <View
-              style={{
-                width: 52,
-                height: 52,
-
-                borderRadius: 18,
-
-                backgroundColor: colors.primary,
-
-                justifyContent: "center",
-                alignItems: "center",
-
-                shadowColor: colors.primary,
-
-                shadowOffset: {
-                  width: 0,
-                  height: 6,
-                },
-
-                shadowOpacity: 0.5,
-
-                shadowRadius: 12,
-
-                elevation: 8,
-              }}
-            >
-              <Ionicons
-                name="leaf"
-                size={26}
-                color="#FFFFFF"
-              />
-            </View>
+  style={{
+    width: 52,
+    height: 52,
+    borderRadius: 18,
+    overflow: "hidden",
+    justifyContent: "center",
+    alignItems: "center",
+    shadowColor: colors.primary,
+    shadowOffset: {
+      width: 0,
+      height: 6,
+    },
+    shadowOpacity: 0.5,
+    shadowRadius: 12,
+    elevation: 8,
+  }}
+>
+  <Image
+    source={require("../../assets/logo.png")}
+    style={{
+      width: 52,
+      height: 52,
+      resizeMode: "contain", // ou "cover"
+    }}
+  />
+</View>
 
             <Text
               style={{

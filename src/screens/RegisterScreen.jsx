@@ -1,47 +1,122 @@
 import { useState } from "react";
-
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
   ScrollView,
+  Alert,
 } from "react-native";
 
+import API from "../services/api";
 import { useTheme } from "../context/ThemeContext";
 
 export default function RegisterScreen({ navigation }) {
-  const [password, setPassword] = useState("");
-
   const { colors } = useTheme();
+
+  const [nom, setNom] = useState("");
+  const [prenom, setPrenom] = useState("");
+  const [username, setUsername] = useState("");
+  const [tel, setTel] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  // sms ou email
+  const [channel, setChannel] = useState("sms");
 
   const inputStyle = {
     backgroundColor: colors.card,
-
     borderRadius: 14,
-
     paddingVertical: 16,
-
     paddingHorizontal: 18,
-
     fontSize: 15,
-
     color: colors.text,
-
     marginBottom: 18,
-
     shadowColor: "#000",
-
     shadowOffset: {
       width: 0,
       height: 2,
     },
-
     shadowOpacity: 0.08,
-
     shadowRadius: 6,
-
     elevation: 3,
+  };
+
+  const startRegistration = async () => {
+
+    if (
+      !nom ||
+      !prenom ||
+      !username ||
+      !tel ||
+      !password
+    ) {
+      Alert.alert("Erreur", "Veuillez remplir tous les champs obligatoires.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      Alert.alert("Erreur", "Les mots de passe ne correspondent pas.");
+      return;
+    }
+
+    try {
+
+      setLoading(true);
+
+      const response = await API.post(
+        "/auth/startRegistration",
+        {
+          tel,
+          email,
+          username,
+          channel,
+        }
+      );
+
+      Alert.alert(
+        "Code envoyé",
+        response.data.message
+      );
+
+      navigation.navigate(
+        "VerificationCode",
+        {
+          nom,
+          prenom,
+          username,
+          tel,
+          email,
+          password,
+          channel,
+        }
+      );
+
+   } catch (error) {
+
+  console.log("========== ERREUR ==========");
+  console.log("Message :", error.message);
+  console.log("Status :", error.response?.status);
+  console.log("Data :", error.response?.data);
+  console.log("Headers :", error.response?.headers);
+  console.log("Config :", error.config);
+  console.log("============================");
+
+  Alert.alert(
+    "Erreur",
+    error.response?.data?.error ||
+    error.response?.data?.message ||
+    error.message ||
+    "Impossible d'envoyer le code."
+  );
+
+
+
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -58,7 +133,6 @@ export default function RegisterScreen({ navigation }) {
       }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Header */}
       <View
         style={{
           alignItems: "center",
@@ -87,83 +161,154 @@ export default function RegisterScreen({ navigation }) {
         </Text>
       </View>
 
-      {/* Formulaire */}
       <View>
-        {/* Nom */}
+
         <TextInput
           placeholder="Nom"
           placeholderTextColor={colors.muted}
+          value={nom}
+          onChangeText={setNom}
           style={inputStyle}
         />
 
-        {/* Prénom */}
         <TextInput
           placeholder="Prénom"
           placeholderTextColor={colors.muted}
+          value={prenom}
+          onChangeText={setPrenom}
           style={inputStyle}
         />
 
-        {/* Username */}
         <TextInput
           placeholder="Nom d'utilisateur"
           placeholderTextColor={colors.muted}
+          value={username}
+          onChangeText={setUsername}
           style={inputStyle}
         />
 
-        {/* Téléphone */}
         <TextInput
           placeholder="Téléphone"
-          placeholderTextColor={colors.muted}
           keyboardType="phone-pad"
+          placeholderTextColor={colors.muted}
+          value={tel}
+          onChangeText={setTel}
           style={inputStyle}
         />
 
-        {/* Mot de passe */}
+        <TextInput
+          placeholder="Email (optionnel)"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          placeholderTextColor={colors.muted}
+          value={email}
+          onChangeText={setEmail}
+          style={inputStyle}
+        />
+
         <TextInput
           placeholder="Mot de passe"
-          placeholderTextColor={colors.muted}
           secureTextEntry
+          placeholderTextColor={colors.muted}
           value={password}
           onChangeText={setPassword}
           style={inputStyle}
         />
 
-        {/* Confirmation dynamique */}
-        {password.length > 0 && (
-          <TextInput
-            placeholder="Confirmer le mot de passe"
-            placeholderTextColor={colors.muted}
-            secureTextEntry
-            style={inputStyle}
-          />
-        )}
+        <TextInput
+          placeholder="Confirmer le mot de passe"
+          secureTextEntry
+          placeholderTextColor={colors.muted}
+          value={confirmPassword}
+          onChangeText={setConfirmPassword}
+          style={inputStyle}
+        />
 
-        {/* Bouton inscription */}
-        <TouchableOpacity
-          onPress={() => navigation.replace("Main")}
+        <Text
+          style={{
+            color: colors.text,
+            marginBottom: 10,
+            fontWeight: "600",
+          }}
+        >
+          Recevoir le code par
+        </Text>
+
+        <View
+          style={{
+            flexDirection: "row",
+            marginBottom: 20,
+          }}
+        >
+          <TouchableOpacity
+            onPress={() => setChannel("sms")}
+            style={{
+              flex: 1,
+              backgroundColor:
+                channel === "sms"
+                  ? colors.primary
+                  : colors.card,
+              padding: 15,
+              borderRadius: 10,
+              marginRight: 10,
+              alignItems: "center",
+            }}
+          >
+            <Text
+              style={{
+                color:
+                  channel === "sms"
+                    ? "#fff"
+                    : colors.text,
+              }}
+            >
+              SMS
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            onPress={() => setChannel("email")}
+            style={{
+              flex: 1,
+              backgroundColor:
+                channel === "email"
+                  ? colors.primary
+                  : colors.card,
+              padding: 15,
+              borderRadius: 10,
+              alignItems: "center",
+            }}
+          >
+            <Text
+              style={{
+                color:
+                  channel === "email"
+                    ? "#fff"
+                    : colors.text,
+              }}
+            >
+              Email
+            </Text>
+          </TouchableOpacity>
+        </View>
+                <TouchableOpacity
+          onPress={startRegistration}
+          disabled={loading}
           style={{
             backgroundColor: colors.primary,
-
             paddingVertical: 17,
-
             borderRadius: 14,
-
             alignItems: "center",
-
             marginTop: 5,
-
             shadowColor: colors.primary,
-
             shadowOffset: {
               width: 0,
               height: 5,
             },
-
             shadowOpacity: 0.25,
-
             shadowRadius: 8,
-
             elevation: 5,
+            opacity: loading ? 0.6 : 1,
           }}
         >
           <Text
@@ -173,11 +318,10 @@ export default function RegisterScreen({ navigation }) {
               fontWeight: "700",
             }}
           >
-            S'inscrire
+            {loading ? "Envoi du code..." : "Continuer"}
           </Text>
         </TouchableOpacity>
 
-        {/* Divider */}
         <Text
           style={{
             color: colors.muted,
@@ -189,36 +333,24 @@ export default function RegisterScreen({ navigation }) {
           - Ou continuez avec -
         </Text>
 
-        {/* Bouton Google */}
         <TouchableOpacity
           style={{
             backgroundColor: colors.card,
-
             paddingVertical: 17,
-
             borderRadius: 14,
-
             alignItems: "center",
-
             justifyContent: "center",
-
             flexDirection: "row",
-
             shadowColor: "#000",
-
             shadowOffset: {
               width: 0,
               height: 2,
             },
-
             shadowOpacity: 0.15,
-
             shadowRadius: 6,
-
             elevation: 3,
           }}
         >
-          {/* Logo Google complet */}
           <Text
             style={{
               fontSize: 24,
@@ -235,7 +367,6 @@ export default function RegisterScreen({ navigation }) {
         </TouchableOpacity>
       </View>
 
-      {/* Footer */}
       <View
         style={{
           flexDirection: "row",

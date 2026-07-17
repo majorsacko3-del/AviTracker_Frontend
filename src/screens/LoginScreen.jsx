@@ -1,47 +1,98 @@
 import { useState } from "react";
-
+import { useAuth } from "../context/AuthContext";
 import {
   View,
   Text,
   TextInput,
   TouchableOpacity,
   ScrollView,
+  Alert,
 } from "react-native";
 
+import AsyncStorage from "@react-native-async-storage/async-storage";
+
+import API from "../services/api";
 import { useTheme } from "../context/ThemeContext";
 
 export default function LoginScreen({ navigation }) {
-  const [password, setPassword] = useState("");
-
   const { colors } = useTheme();
+  const { login } = useAuth();
+  const [identifier, setIdentifier] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const inputStyle = {
     backgroundColor: colors.card,
-
     borderRadius: 14,
-
     paddingVertical: 16,
-
     paddingHorizontal: 18,
-
     fontSize: 15,
-
     color: colors.text,
-
     marginBottom: 18,
-
     shadowColor: "#000",
-
     shadowOffset: {
       width: 0,
       height: 2,
     },
-
     shadowOpacity: 0.08,
-
     shadowRadius: 6,
-
     elevation: 3,
+  };
+
+  const handleLogin = async () => {
+    if (!identifier.trim() || !password.trim()) {
+      Alert.alert("Erreur", "Veuillez remplir tous les champs.");
+      return;
+    }
+
+    try {
+      setLoading(true);
+
+      const response = await API.post("/auth/login/verify", {
+        identifier: identifier.trim(),
+        password,
+      });
+
+      console.log("REPONSE =", response.data);
+
+      if (!response.data.token) {
+        Alert.alert(
+          "Erreur",
+          "Le serveur n'a renvoyé aucun token."
+        );
+        return;
+      }
+
+      await login(response.data);
+      const token = await AsyncStorage.getItem("token");
+      console.log("TOKEN APRES LOGIN =", token);
+      Alert.alert(
+  "Succès",
+  response.data.message,
+  [
+    {
+      text: "OK",
+      onPress: () => navigation.replace("Main"),
+    },
+  ]
+);
+
+    } catch (error) {
+
+      console.log(error.response?.data);
+
+      Alert.alert(
+        "Erreur",
+        error.response?.data?.error ||
+        error.response?.data?.message ||
+        "Impossible de se connecter."
+      );
+
+    } finally {
+
+      setLoading(false);
+
+    }
   };
 
   return (
@@ -58,7 +109,6 @@ export default function LoginScreen({ navigation }) {
       }}
       showsVerticalScrollIndicator={false}
     >
-      {/* Logo / Header */}
       <View
         style={{
           alignItems: "center",
@@ -83,21 +133,21 @@ export default function LoginScreen({ navigation }) {
             marginTop: 8,
           }}
         >
-          Connectez vous pour continuer
+          Connectez-vous pour continuer
         </Text>
       </View>
 
-      {/* Form */}
       <View>
-        {/* Email */}
-        <TextInput
-          placeholder="Email"
+              <TextInput
+          placeholder="Email ou numéro de téléphone"
           placeholderTextColor={colors.muted}
-          keyboardType="email-address"
+          autoCapitalize="none"
+          keyboardType="default"
+          value={identifier}
+          onChangeText={setIdentifier}
           style={inputStyle}
         />
 
-        {/* Password */}
         <TextInput
           placeholder="Mot de passe"
           placeholderTextColor={colors.muted}
@@ -107,8 +157,8 @@ export default function LoginScreen({ navigation }) {
           style={inputStyle}
         />
 
-        {/* Forgot Password */}
         <TouchableOpacity
+          onPress={() => navigation.navigate("ForgotPassword")}
           style={{
             alignSelf: "center",
             marginBottom: 18,
@@ -125,32 +175,24 @@ export default function LoginScreen({ navigation }) {
           </Text>
         </TouchableOpacity>
 
-        {/* Bouton connexion */}
         <TouchableOpacity
-          onPress={() => navigation.replace("Main")}
+          onPress={handleLogin}
+          disabled={loading}
           style={{
             backgroundColor: colors.primary,
-
             paddingVertical: 17,
-
             borderRadius: 14,
-
             alignItems: "center",
-
             marginTop: 5,
-
             shadowColor: colors.primary,
-
             shadowOffset: {
               width: 0,
               height: 5,
             },
-
             shadowOpacity: 0.25,
-
             shadowRadius: 8,
-
             elevation: 5,
+            opacity: loading ? 0.6 : 1,
           }}
         >
           <Text
@@ -160,11 +202,10 @@ export default function LoginScreen({ navigation }) {
               fontWeight: "700",
             }}
           >
-            Se connecter
+            {loading ? "Connexion..." : "Se connecter"}
           </Text>
         </TouchableOpacity>
 
-        {/* Divider */}
         <Text
           style={{
             color: colors.muted,
@@ -175,37 +216,24 @@ export default function LoginScreen({ navigation }) {
         >
           - Ou continuez avec -
         </Text>
-
-        {/* Google Button */}
-        <TouchableOpacity
+                <TouchableOpacity
           style={{
             backgroundColor: colors.card,
-
             paddingVertical: 17,
-
             borderRadius: 14,
-
             alignItems: "center",
-
             justifyContent: "center",
-
             flexDirection: "row",
-
             shadowColor: "#000",
-
             shadowOffset: {
               width: 0,
               height: 2,
             },
-
             shadowOpacity: 0.15,
-
             shadowRadius: 6,
-
             elevation: 3,
           }}
         >
-          {/* Logo Google complet */}
           <Text
             style={{
               fontSize: 24,
@@ -220,9 +248,9 @@ export default function LoginScreen({ navigation }) {
             <Text style={{ color: "#EA4335" }}>e</Text>
           </Text>
         </TouchableOpacity>
+
       </View>
 
-      {/* Footer */}
       <View
         style={{
           flexDirection: "row",
@@ -254,6 +282,6 @@ export default function LoginScreen({ navigation }) {
           </Text>
         </TouchableOpacity>
       </View>
-    </ScrollView>
+          </ScrollView>
   );
 }

@@ -3,9 +3,9 @@ export const lightColors = {
 
   card: "#FFFFFF",
 
-  primary: "#FF8A1D",
+  primary: "#F4511E",
 
-  secondary: "#FF8A1D",
+  secondary: "#F4511E",
 
   text: "#1F2937",
 
@@ -15,7 +15,7 @@ export const lightColors = {
 
   danger: "#EF4444",
 
-  warning: "#FF8A1D",
+  warning: "#F4511E",
 
   border: "#E5E7EB",
 };
@@ -25,9 +25,9 @@ export const darkColors = {
 
   card: "#1E1E1E",
 
-  primary: "#FF7A00",
+  primary: "#F4511E",
 
-  secondary: "#FFA451",
+  secondary: "#F4511E",
 
   text: "#FFFFFF",
 
@@ -37,7 +37,7 @@ export const darkColors = {
 
   danger: "#EF4444",
 
-  warning: "#F59E0B",
+  warning: "#F4511E",
 
   border: "#2A2A2A",
 };

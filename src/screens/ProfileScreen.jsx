@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -10,11 +11,57 @@ import {
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { useTheme } from "../context/ThemeContext";
+import { useAuth } from "../context/AuthContext";
+import API from "../services/api";
 
 import { CommonActions } from "@react-navigation/native";
 
 export default function ProfileScreen({ navigation }) {
   const { colors, darkMode, toggleTheme } = useTheme();
+  const { user, logout } = useAuth();
+
+  const [dateInscription, setDateInscription] = useState(null);
+
+  // On récupère la date de création du compte via GET /api/users/:id
+  // (pas renvoyée par la réponse de login, il faut la chercher séparément)
+  useEffect(() => {
+    const chargerDetailsUser = async () => {
+      if (!user?.id) return;
+
+      try {
+        const res = await API.get(`/users/${user.id}`);
+        if (res.data?.createdAt) {
+          setDateInscription(new Date(res.data.createdAt));
+        }
+      } catch (err) {
+        console.log("Erreur chargement profil :", err.response?.data || err);
+      }
+    };
+
+    chargerDetailsUser();
+  }, [user?.id]);
+
+  const nomComplet =
+    [user?.prenom, user?.nom].filter(Boolean).join(" ") ||
+    user?.username ||
+    "Utilisateur";
+
+  const initiale = (user?.username || user?.prenom || user?.nom || "U")
+    .charAt(0)
+    .toUpperCase();
+
+  const roleLabel =
+    user?.role === "admin" ? "Administrateur AviTracker" : "Éleveur AviTracker";
+
+  const handleDeconnexion = async () => {
+    await logout();
+    navigation.dispatch(
+      CommonActions.reset({
+        index: 0,
+        routes: [{ name: "Login" }],
+      })
+    );
+  };
 
   return (
     <ScrollView
@@ -125,7 +172,7 @@ export default function ProfileScreen({ navigation }) {
               fontWeight: "bold",
             }}
           >
-            M
+            {initiale}
           </Text>
         </View>
 
@@ -136,7 +183,7 @@ export default function ProfileScreen({ navigation }) {
             fontWeight: "bold",
           }}
         >
-          Major Sacko
+          {nomComplet}
         </Text>
 
         <Text
@@ -146,18 +193,20 @@ export default function ProfileScreen({ navigation }) {
             fontSize: 15,
           }}
         >
-          Administrateur AviTracker
+          {roleLabel}
         </Text>
 
-        <Text
-          style={{
-            color: colors.muted,
-            marginTop: 5,
-            fontSize: 13,
-          }}
-        >
-          Membre depuis 2025
-        </Text>
+        {dateInscription && (
+          <Text
+            style={{
+              color: colors.muted,
+              marginTop: 5,
+              fontSize: 13,
+            }}
+          >
+            Membre depuis {dateInscription.getFullYear()}
+          </Text>
+        )}
       </View>
 
       {/* Paramètres */}
@@ -245,14 +294,7 @@ export default function ProfileScreen({ navigation }) {
 
         {/* Déconnexion */}
         <TouchableOpacity
-          onPress={() =>
-            navigation.dispatch(
-              CommonActions.reset({
-                index: 0,
-                routes: [{ name: "Login" }],
-              })
-            )
-          }
+          onPress={handleDeconnexion}
           style={{
             paddingVertical: 15,
 
